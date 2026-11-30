@@ -100,7 +100,7 @@ public class HolidayScheduleSyncService {
 			.collect(Collectors.toCollection(HashSet::new));
 	}
 
-	record HolidayKey(String title, LocalDateTime start, LocalDateTime end) {
+	private record HolidayKey(String title, LocalDateTime start, LocalDateTime end) {
 
 		static HolidayKey from(HolidayInfo holiday) {
 			return new HolidayKey(
