@@ -1,12 +1,15 @@
 package net.causw.app.main.domain.campus.schedule.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 
+import java.net.SocketTimeoutException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -18,6 +21,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.web.client.ResourceAccessException;
 
 import net.causw.app.main.domain.campus.schedule.entity.Schedule;
 import net.causw.app.main.domain.campus.schedule.entity.enums.ScheduleType;
@@ -36,6 +41,9 @@ class HolidayScheduleSyncServiceTest {
 
 	@Mock
 	private ScheduleWriter scheduleWriter;
+
+	@Mock
+	private PlatformTransactionManager transactionManager;
 
 	@InjectMocks
 	private HolidayScheduleSyncService holidayScheduleSyncService;
@@ -79,6 +87,7 @@ class HolidayScheduleSyncServiceTest {
 		// then
 		ArgumentCaptor<Schedule> scheduleCaptor = ArgumentCaptor.forClass(Schedule.class);
 		then(scheduleWriter).should(times(2)).save(scheduleCaptor.capture());
+		then(transactionManager).should().commit(any());
 
 		List<Schedule> savedSchedules = scheduleCaptor.getAllValues();
 		assertThat(savedSchedules)
@@ -92,5 +101,19 @@ class HolidayScheduleSyncServiceTest {
 			.containsExactlyInAnyOrder(
 				LocalDateTime.of(2026, 1, 1, 0, 0),
 				LocalDateTime.of(2027, 1, 1, 0, 0));
+	}
+
+	@Test
+	@DisplayName("공휴일 API 타임아웃 시 예외를 전파하지 않고 저장하지 않는다")
+	void syncHolidaysDoesNotPropagateTimeout() {
+		// given
+		given(holidayApiClient.fetchHolidaysByYear(anyInt()))
+			.willThrow(new ResourceAccessException("Read timed out", new SocketTimeoutException("Read timed out")));
+
+		// when & then
+		assertThatCode(() -> holidayScheduleSyncService.syncHolidays("test-trigger"))
+			.doesNotThrowAnyException();
+		then(scheduleWriter).should(never()).save(any(Schedule.class));
+		then(transactionManager).shouldHaveNoInteractions();
 	}
 }
