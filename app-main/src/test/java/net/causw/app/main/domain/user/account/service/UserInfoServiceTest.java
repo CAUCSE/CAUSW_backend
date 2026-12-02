@@ -103,77 +103,6 @@ class UserInfoServiceTest {
 		}
 
 		@Test
-		@DisplayName("커서를 전달하면 다음 동문 목록을 조회하고 내 프로필은 반환하지 않는다")
-		void givenCursor_whenGetUserInfoByCursor_thenReturnsNextDirectory() {
-			// given
-			String userId = "user-1";
-			String filterHash = "test-filter-hash";
-			String cursor = "test-cursor";
-			int pageSize = StaticValue.USER_LIST_PAGE_SIZE;
-
-			UserInfoListCondition condition = ObjectFixtures.getMockUserInfoListCondition();
-
-			UserInfoCursor decodedCursor = new UserInfoCursor(
-				UserInfoSectionType.ALL_MEMBERS,
-				SortType.UPDATED_AT_DESC,
-				LocalDateTime.of(2026, 10, 1, 12, 0),
-				2023,
-				"테스트 동문",
-				"previous-user-info-id",
-				filterHash);
-
-			User member = ObjectFixtures.getMockUser();
-			UserInfo memberInfo = ObjectFixtures.getMockUserInfo();
-			UserInfoSummaryResult memberSummary = ObjectFixtures.getMockUserInfoSummaryResult();
-
-			when(userInfoCursorManager.createFilterHash(
-				condition, SortType.UPDATED_AT_DESC, userId))
-				.thenReturn(filterHash);
-
-			when(userInfoCursorManager.decode(cursor))
-				.thenReturn(decodedCursor);
-
-			when(userInfoReader.readCursor(
-				condition, decodedCursor, userId, pageSize))
-				.thenReturn(new SliceImpl<>(List.of(memberInfo)));
-
-			when(memberInfo.getUser()).thenReturn(member);
-			when(member.getId()).thenReturn("user-2");
-
-			when(userProfileImageReader.findMapByUserIds(List.of("user-2")))
-				.thenReturn(Map.of());
-
-			when(userInfoMapper.toSummaryResult(memberInfo, null))
-				.thenReturn(memberSummary);
-
-			// when
-			UserInfoDirectoryResult result = userInfoService.getUserInfoByCursor(condition, userId, cursor);
-
-			// then
-			assertThat(result.myProfile()).isNull();
-
-			assertThat(result.sections()).hasSize(2);
-
-			assertThat(result.sections().get(1).type())
-				.isEqualTo(UserInfoSectionType.ALL_MEMBERS);
-
-			assertThat(result.sections().get(1).items())
-				.containsExactly(memberSummary);
-
-			assertThat(result.nextCursor()).isNull();
-
-			verify(userInfoCursorManager).decode(cursor);
-
-			verify(userInfoCursorManager).validateFilterHash(
-				decodedCursor, condition, SortType.UPDATED_AT_DESC, userId);
-
-			verify(userInfoReader).readCursor(
-				condition, decodedCursor, userId, pageSize);
-
-			verify(userInfoReader, never()).findByUserId(any());
-		}
-
-		@Test
 		@DisplayName("동문 수첩 프로필이 존재하지 않을 경우 에러 반환")
 		void givenInvalidUserInfoId_whenGetDetailUserInfo_thenThrowsNotFound() {
 			// given
@@ -445,6 +374,77 @@ class UserInfoServiceTest {
 
 			verify(userInfoReader).readCursor(
 				condition, allMembersCursor, userId, pageSize);
+		}
+
+		@Test
+		@DisplayName("커서를 전달하면 다음 동문 목록을 조회하고 내 프로필은 반환하지 않는다")
+		void givenCursor_whenGetUserInfoByCursor_thenReturnsNextDirectory() {
+			// given
+			String userId = "user-1";
+			String filterHash = "test-filter-hash";
+			String cursor = "test-cursor";
+			int pageSize = StaticValue.USER_LIST_PAGE_SIZE;
+
+			UserInfoListCondition condition = ObjectFixtures.getMockUserInfoListCondition();
+
+			UserInfoCursor decodedCursor = new UserInfoCursor(
+				UserInfoSectionType.ALL_MEMBERS,
+				SortType.UPDATED_AT_DESC,
+				LocalDateTime.of(2026, 10, 1, 12, 0),
+				2023,
+				"테스트 동문",
+				"previous-user-info-id",
+				filterHash);
+
+			User member = ObjectFixtures.getMockUser();
+			UserInfo memberInfo = ObjectFixtures.getMockUserInfo();
+			UserInfoSummaryResult memberSummary = ObjectFixtures.getMockUserInfoSummaryResult();
+
+			when(userInfoCursorManager.createFilterHash(
+				condition, SortType.UPDATED_AT_DESC, userId))
+				.thenReturn(filterHash);
+
+			when(userInfoCursorManager.decode(cursor))
+				.thenReturn(decodedCursor);
+
+			when(userInfoReader.readCursor(
+				condition, decodedCursor, userId, pageSize))
+				.thenReturn(new SliceImpl<>(List.of(memberInfo)));
+
+			when(memberInfo.getUser()).thenReturn(member);
+			when(member.getId()).thenReturn("user-2");
+
+			when(userProfileImageReader.findMapByUserIds(List.of("user-2")))
+				.thenReturn(Map.of());
+
+			when(userInfoMapper.toSummaryResult(memberInfo, null))
+				.thenReturn(memberSummary);
+
+			// when
+			UserInfoDirectoryResult result = userInfoService.getUserInfoByCursor(condition, userId, cursor);
+
+			// then
+			assertThat(result.myProfile()).isNull();
+
+			assertThat(result.sections()).hasSize(2);
+
+			assertThat(result.sections().get(1).type())
+				.isEqualTo(UserInfoSectionType.ALL_MEMBERS);
+
+			assertThat(result.sections().get(1).items())
+				.containsExactly(memberSummary);
+
+			assertThat(result.nextCursor()).isNull();
+
+			verify(userInfoCursorManager).decode(cursor);
+
+			verify(userInfoCursorManager).validateFilterHash(
+				decodedCursor, condition, SortType.UPDATED_AT_DESC, userId);
+
+			verify(userInfoReader).readCursor(
+				condition, decodedCursor, userId, pageSize);
+
+			verify(userInfoReader, never()).findByUserId(any());
 		}
 	}
 }
