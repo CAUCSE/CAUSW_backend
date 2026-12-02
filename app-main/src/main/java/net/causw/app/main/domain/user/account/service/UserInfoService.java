@@ -3,10 +3,7 @@ package net.causw.app.main.domain.user.account.service;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +27,6 @@ import net.causw.app.main.domain.user.account.service.implementation.UserInfoWri
 import net.causw.app.main.domain.user.account.service.mapper.UserInfoMapper;
 import net.causw.app.main.domain.user.account.service.util.UserInfoCursorManager;
 import net.causw.app.main.shared.exception.errorcode.UserInfoErrorCode;
-import net.causw.app.main.shared.pageable.PageableFactory;
 import net.causw.global.constant.StaticValue;
 
 import lombok.RequiredArgsConstructor;
@@ -42,7 +38,6 @@ public class UserInfoService {
 	private final UserInfoCreator userInfoCreator;
 	private final UserInfoReader userInfoReader;
 	private final UserInfoMapper userInfoMapper;
-	private final PageableFactory pageableFactory;
 	private final UserInfoWriter userInfoWriter;
 	private final UserProfileImageReader userProfileImageReader;
 	private final UserInfoCursorManager userInfoCursorManager;
@@ -104,30 +99,6 @@ public class UserInfoService {
 
 		UserProfileImage profileImage = userProfileImageReader.findByUserIdOrNull(user.getId());
 		return userInfoMapper.toMyDetailResult(userInfo, profileImage, user.getDepartment());
-	}
-
-	/**
-	 * 동문 수첩 프로필 리스트 조회 및 검색
-	 * @param condition 필터 (검색어 포함)
-	 * @param pageNum 페이징
-	 * @return 동문 수첩 프로필 리스트
-	 */
-	@Transactional(readOnly = true)
-	public Page<UserInfoSummaryResult> getUserInfoPage(
-		UserInfoListCondition condition,
-		Integer pageNum,
-		String excludeUserId) {
-
-		Pageable pageable = pageableFactory.create(pageNum, StaticValue.USER_LIST_PAGE_SIZE);
-		Page<UserInfo> userInfos = userInfoReader.findUserInfoWithFilter(condition, pageable, excludeUserId);
-
-		List<String> userIds = userInfos.getContent().stream()
-			.map(ui -> ui.getUser().getId())
-			.collect(Collectors.toList());
-		Map<String, UserProfileImage> profileImageMap = userProfileImageReader.findMapByUserIds(userIds);
-
-		return userInfos.map(ui -> userInfoMapper.toSummaryResult(ui,
-			profileImageMap.get(ui.getUser().getId())));
 	}
 
 	/**
