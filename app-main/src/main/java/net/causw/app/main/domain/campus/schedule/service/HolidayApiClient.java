@@ -1,5 +1,6 @@
 package net.causw.app.main.domain.campus.schedule.service;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -9,6 +10,7 @@ import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
@@ -30,11 +32,22 @@ public class HolidayApiClient {
 
 	public HolidayApiClient(RestClient.Builder restClientBuilder,
 		@Value("${app.holiday-api.base-url:http://apis.data.go.kr/B090041/openapi/service/SpcdeInfoService}") String baseUrl,
-		@Value("${app.holiday-api.service-key:}") String serviceKey) {
-		this.restClient = restClientBuilder
+		@Value("${app.holiday-api.service-key:}") String serviceKey,
+		@Value("${app.holiday-api.connect-timeout:3s}") Duration connectTimeout,
+		@Value("${app.holiday-api.read-timeout:5s}") Duration readTimeout) {
+		// 공유 RestClient.Builder 빈(OIDC 클라이언트 등)에 영향을 주지 않도록 복제 후 설정합니다.
+		this.restClient = restClientBuilder.clone()
 			.baseUrl(baseUrl)
+			.requestFactory(createRequestFactory(connectTimeout, readTimeout))
 			.build();
 		this.serviceKey = serviceKey;
+	}
+
+	private static SimpleClientHttpRequestFactory createRequestFactory(Duration connectTimeout, Duration readTimeout) {
+		SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+		requestFactory.setConnectTimeout(connectTimeout);
+		requestFactory.setReadTimeout(readTimeout);
+		return requestFactory;
 	}
 
 	public List<HolidayInfo> fetchHolidaysByYear(int year) {

@@ -12,7 +12,8 @@ import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import net.causw.app.main.domain.campus.schedule.entity.Schedule;
 import net.causw.app.main.domain.campus.schedule.entity.enums.ScheduleType;
@@ -20,12 +21,10 @@ import net.causw.app.main.domain.campus.schedule.service.HolidayApiClient.Holida
 import net.causw.app.main.domain.campus.schedule.service.implementation.ScheduleReader;
 import net.causw.app.main.domain.campus.schedule.service.implementation.ScheduleWriter;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class HolidayScheduleSyncService {
 
 	private static final ZoneId KOREA_ZONE_ID = ZoneId.of("Asia/Seoul");
@@ -33,20 +32,34 @@ public class HolidayScheduleSyncService {
 	private final HolidayApiClient holidayApiClient;
 	private final ScheduleReader scheduleReader;
 	private final ScheduleWriter scheduleWriter;
+	private final TransactionTemplate transactionTemplate;
+
+	public HolidayScheduleSyncService(
+		HolidayApiClient holidayApiClient,
+		ScheduleReader scheduleReader,
+		ScheduleWriter scheduleWriter,
+		PlatformTransactionManager transactionManager) {
+		this.holidayApiClient = holidayApiClient;
+		this.scheduleReader = scheduleReader;
+		this.scheduleWriter = scheduleWriter;
+		this.transactionTemplate = new TransactionTemplate(transactionManager);
+	}
 
 	@EventListener(ApplicationReadyEvent.class)
 	@Order(1)
-	@Transactional
 	public void syncOnApplicationReady() {
 		syncHolidays("application-ready");
 	}
 
 	@Scheduled(cron = "0 0 0 1 * *", zone = "Asia/Seoul")
-	@Transactional
 	public void syncMonthly() {
 		syncHolidays("monthly-cron");
 	}
 
+	/**
+	 * 외부 공휴일 API 조회는 트랜잭션 밖에서 수행하고, 저장만 트랜잭션으로 묶습니다.
+	 * 외부 API 응답을 기다리는 동안 DB 커넥션을 점유하지 않기 위함입니다.
+	 */
 	public void syncHolidays(String trigger) {
 		int currentYear = Year.now(KOREA_ZONE_ID).getValue();
 		List<HolidayInfo> holidays;
@@ -57,6 +70,15 @@ public class HolidayScheduleSyncService {
 			return;
 		}
 
+		// 저장 실패가 ApplicationReadyEvent 리스너 밖으로 전파되면 애플리케이션 기동이 중단되므로 로그만 남깁니다.
+		try {
+			transactionTemplate.executeWithoutResult(status -> saveHolidays(trigger, currentYear, holidays));
+		} catch (Exception e) {
+			log.error("공휴일 저장에 실패했습니다. trigger={}", trigger, e);
+		}
+	}
+
+	private void saveHolidays(String trigger, int currentYear, List<HolidayInfo> holidays) {
 		Set<String> duplicateFilter = new HashSet<>();
 		int savedCount = 0;
 		int skippedCount = 0;

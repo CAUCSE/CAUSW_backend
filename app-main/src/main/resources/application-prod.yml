@@ -173,6 +173,9 @@ app:
     base-url: http://apis.data.go.kr/B090041/openapi/service/SpcdeInfoService
     # 공공데이터포털
     service-key: ${HOLIDAY_API_SERVICE_KEY}
+    # 외부 API 무응답 시 시작 흐름 지연 방지 (요청 1건 기준)
+    connect-timeout: 3s
+    read-timeout: 5s
   oauth:
     refresh-token:
       # 자체 생성
