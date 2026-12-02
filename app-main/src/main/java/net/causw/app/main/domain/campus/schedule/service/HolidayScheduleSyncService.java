@@ -70,7 +70,12 @@ public class HolidayScheduleSyncService {
 			return;
 		}
 
-		transactionTemplate.executeWithoutResult(status -> saveHolidays(trigger, currentYear, holidays));
+		// 저장 실패가 ApplicationReadyEvent 리스너 밖으로 전파되면 애플리케이션 기동이 중단되므로 로그만 남깁니다.
+		try {
+			transactionTemplate.executeWithoutResult(status -> saveHolidays(trigger, currentYear, holidays));
+		} catch (Exception e) {
+			log.error("공휴일 저장에 실패했습니다. trigger={}", trigger, e);
+		}
 	}
 
 	private void saveHolidays(String trigger, int currentYear, List<HolidayInfo> holidays) {
