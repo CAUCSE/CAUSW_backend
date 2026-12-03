@@ -1,6 +1,5 @@
 package net.causw.app.main.domain.user.account.api.v2.controller;
 
-import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -11,7 +10,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -19,16 +17,13 @@ import net.causw.app.main.domain.user.account.api.v2.dto.request.UserInfoListReq
 import net.causw.app.main.domain.user.account.api.v2.dto.request.UserInfoUpdateRequest;
 import net.causw.app.main.domain.user.account.api.v2.dto.response.UserInfoDetailResponse;
 import net.causw.app.main.domain.user.account.api.v2.dto.response.UserInfoDirectoryResponse;
-import net.causw.app.main.domain.user.account.api.v2.dto.response.UserInfoSummaryResponse;
 import net.causw.app.main.domain.user.account.api.v2.mapper.UserInfoDtoMapper;
 import net.causw.app.main.domain.user.account.service.UserInfoService;
 import net.causw.app.main.domain.user.account.service.dto.request.UserInfoListCondition;
 import net.causw.app.main.domain.user.account.service.dto.result.UserInfoDetailResult;
 import net.causw.app.main.domain.user.account.service.dto.result.UserInfoDirectoryResult;
-import net.causw.app.main.domain.user.account.service.dto.result.UserInfoSummaryResult;
 import net.causw.app.main.domain.user.auth.userdetails.CustomUserDetails;
 import net.causw.app.main.shared.dto.ApiResponse;
-import net.causw.app.main.shared.dto.PageResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -93,29 +88,7 @@ public class UserInfoController {
 	/**
 	 * 동문 수첩 프로필 리스트 조회 및 검색
 	 * @param request 동문 수첩 프로필 리스트 조회 요청 DTO
-	 * @param pageNum 페이징
-	 * @return 조회된 동문 수첩 프로필 리스트
-	 */
-	@GetMapping
-	@ResponseStatus(HttpStatus.OK)
-	@Operation(summary = "동문 수첩 프로필 리스트 조회 및 검색", description = "검색어 또는 필터를 포함해 동문 수첩 프로필 리스트를 조회합니다. (본인 프로필 제외)")
-	public ApiResponse<PageResponse<UserInfoSummaryResponse>> getUserInfoPage(
-		@ModelAttribute @Valid UserInfoListRequest request,
-		@RequestParam(name = "pageNum", required = false, defaultValue = "0") Integer pageNum,
-		@AuthenticationPrincipal CustomUserDetails userDetails) {
-
-		UserInfoListCondition listCondition = userInfoDtoMapper.toListCondition(request);
-		Page<UserInfoSummaryResult> result = userInfoService.getUserInfoPage(listCondition, pageNum,
-			userDetails.getUserId());
-		Page<UserInfoSummaryResponse> response = result.map(userInfoDtoMapper::toSummaryResponse);
-
-		return ApiResponse.success(PageResponse.from(response));
-	}
-
-	/**
-	 * 동문 수첩 프로필 리스트 조회 및 검색
-	 * @param request 동문 수첩 프로필 리스트 조회 요청 DTO
-	 * @param pageNum 페이징
+	 * @param userDetails 현재 요청 사용자 정보
 	 * @return 조회된 동문 수첩 프로필 리스트
 	 */
 	@GetMapping(value = "/list")

@@ -3,8 +3,6 @@ package net.causw.app.main.domain.user.account.service.implementation;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,17 +33,6 @@ public class UserInfoReader {
 	private final UserInfoQueryRepository userInfoQueryRepository;
 	private final UserCareerRepository userCareerRepository;
 	private final UserProjectRepository userProjectRepository;
-
-	/**
-	 * 조건 및 페이징으로 동문 수첩 리스트 조회
-	 * @param condition 검색 조건
-	 * @param pageable 페이징 정보
-	 * @return 동문 수첩 프로필 페이지
-	 */
-	public Page<UserInfo> findUserInfoWithFilter(UserInfoListCondition condition, Pageable pageable,
-		String excludeUserId) {
-		return userInfoQueryRepository.findAllWithFilter(condition, pageable, excludeUserId);
-	}
 
 	/**
 	 * 조건 및 커서로 동문수첩 리스트 조회

@@ -3,12 +3,9 @@ package net.causw.app.main.domain.user.account.repository.userInfo;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.SliceImpl;
-import org.springframework.data.support.PageableExecutionUtils;
 import org.springframework.stereotype.Repository;
 
 import net.causw.app.main.domain.user.academic.enums.userAcademicRecord.AcademicStatus;
@@ -26,7 +23,6 @@ import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.JPAExpressions;
-import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 
 import lombok.RequiredArgsConstructor;
@@ -217,30 +213,6 @@ public class UserInfoQueryRepository {
 		return SortType.fromString(filter.sortType());
 	}
 
-	public Page<UserInfo> findAllWithFilter(UserInfoListCondition filter, Pageable pageable, String excludeUserId) {
-		QUserInfo userInfo = QUserInfo.userInfo;
-		QUser user = QUser.user;
-
-		BooleanExpression condition = baseCondition(filter, userInfo, excludeUserId);
-
-		List<UserInfo> content = jpaQueryFactory
-			.selectFrom(userInfo)
-			.join(userInfo.user, user).fetchJoin()
-			.where(condition)
-			.orderBy(getSortType(filter, userInfo))
-			.offset(pageable.getOffset())
-			.limit(pageable.getPageSize())
-			.fetch();
-
-		JPAQuery<Long> countQuery = jpaQueryFactory
-			.select(userInfo.count())
-			.from(userInfo)
-			.join(userInfo.user, user)
-			.where(condition);
-
-		return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
-	}
-
 	private BooleanExpression baseCondition(UserInfoListCondition filter, QUserInfo userInfo, String excludeUserId) {
 		BooleanExpression condition = Expressions.TRUE.isTrue();
 
@@ -296,38 +268,5 @@ public class UserInfoQueryRepository {
 		}
 
 		return condition;
-	}
-
-	// 정렬 필터
-	private OrderSpecifier<?>[] getSortType(UserInfoListCondition filter, QUserInfo userInfo) {
-		if (filter.sortType() == null || filter.sortType().isEmpty()) {
-			return new OrderSpecifier[] {
-				userInfo.updatedAt.desc(), userInfo.user.admissionYear.desc()
-			};
-		}
-		SortType sortType = SortType.fromString(filter.sortType());
-
-		switch (sortType) {
-			case ADMISSION_YEAR_DESC -> {
-				return new OrderSpecifier[] {
-					userInfo.user.admissionYear.desc(), userInfo.user.name.asc(), userInfo.updatedAt.desc()
-				};
-			}
-			case ADMISSION_YEAR_ASC -> {
-				return new OrderSpecifier[] {
-					userInfo.user.admissionYear.asc(), userInfo.user.name.asc(), userInfo.updatedAt.desc()
-				};
-			}
-			case UPDATED_AT_ASC -> {
-				return new OrderSpecifier[] {
-					userInfo.updatedAt.asc(), userInfo.user.admissionYear.desc()
-				};
-			}
-			default -> {
-				return new OrderSpecifier[] {
-					userInfo.updatedAt.desc(), userInfo.user.admissionYear.desc()
-				};
-			}
-		}
 	}
 }
