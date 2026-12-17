@@ -164,14 +164,12 @@ public class UserAcademicRecordLog extends BaseEntity {
 		User targetUser,
 		AcademicStatus targetAcademicRecordStatus,
 		Integer graduationYear,
-		GraduationType graduationType,
 		String note) {
 		return createWithGraduation(
 			controlledUser,
 			targetUser,
 			targetAcademicRecordStatus,
 			graduationYear,
-			graduationType,
 			note,
 			null);
 	}
@@ -181,7 +179,6 @@ public class UserAcademicRecordLog extends BaseEntity {
 		User targetUser,
 		AcademicStatus targetAcademicRecordStatus,
 		Integer graduationYear,
-		GraduationType graduationType,
 		String note,
 		AcademicRecordRequestStatus targetAcademicRecordRequestStatus) {
 		return UserAcademicRecordLog.builder()
@@ -194,7 +191,6 @@ public class UserAcademicRecordLog extends BaseEntity {
 			.targetAcademicRecordStatus(targetAcademicRecordStatus)
 			.targetAcademicRecordRequestStatus(targetAcademicRecordRequestStatus)
 			.graduationYear(graduationYear)
-			.graduationType(graduationType)
 			.note(note)
 			.build();
 	}
