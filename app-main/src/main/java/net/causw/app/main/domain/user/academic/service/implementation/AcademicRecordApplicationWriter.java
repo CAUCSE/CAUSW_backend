@@ -74,7 +74,6 @@ public class AcademicRecordApplicationWriter {
 			user,
 			AcademicRecordRequestStatus.AWAIT,
 			AcademicStatus.ENROLLED,
-			null,
 			note,
 			attachImageList);
 

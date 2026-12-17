@@ -79,7 +79,6 @@ class AcademicRecordUserServiceTest {
 			user,
 			AcademicStatus.GRADUATED,
 			2026,
-			null,
 			"졸업 신청");
 		ReflectionTestUtils.setField(log, "id", "log-1");
 		ReflectionTestUtils.setField(log, "createdAt", LocalDateTime.of(2026, 2, 1, 0, 0));
@@ -125,7 +124,6 @@ class AcademicRecordUserServiceTest {
 			user,
 			AcademicRecordRequestStatus.AWAIT,
 			AcademicStatus.ENROLLED,
-			null,
 			"복학 신청",
 			List.of(uuidFile));
 		ReflectionTestUtils.setField(application, "id", "application-1");
@@ -189,7 +187,6 @@ class AcademicRecordUserServiceTest {
 			user,
 			net.causw.app.main.domain.user.academic.enums.userAcademicRecord.AcademicRecordRequestStatus.AWAIT,
 			AcademicStatus.ENROLLED,
-			null,
 			"복학 신청",
 			confirmedFiles);
 		ReflectionTestUtils.setField(application, "id", "application-p1");
