@@ -47,7 +47,6 @@ public class AcademicRecordLogCreator {
 			requester,
 			AcademicStatus.GRADUATED,
 			graduationYear,
-			null,
 			normalizedNote,
 			AcademicRecordRequestStatus.ACCEPT);
 

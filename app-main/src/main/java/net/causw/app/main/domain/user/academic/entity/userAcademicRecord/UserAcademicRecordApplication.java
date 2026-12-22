@@ -74,13 +74,11 @@ public class UserAcademicRecordApplication extends BaseEntity {
 		User user,
 		AcademicRecordRequestStatus academicRecordRequestStatus,
 		AcademicStatus academicStatus,
-		Integer targetCompletedSemester,
 		String note) {
 		return UserAcademicRecordApplication.builder()
 			.user(user)
 			.academicRecordRequestStatus(academicRecordRequestStatus)
 			.targetAcademicStatus(academicStatus)
-			.targetCompletedSemester(targetCompletedSemester)
 			.note(note)
 			.build();
 	}
@@ -89,14 +87,12 @@ public class UserAcademicRecordApplication extends BaseEntity {
 		User user,
 		AcademicRecordRequestStatus academicRecordRequestStatus,
 		AcademicStatus academicStatus,
-		Integer targetCompletedSemester,
 		String note,
 		List<UuidFile> userAcademicRecordAttachImageUuidFileList) {
 		UserAcademicRecordApplication userAcademicRecordApplication = UserAcademicRecordApplication.builder()
 			.user(user)
 			.academicRecordRequestStatus(academicRecordRequestStatus)
 			.targetAcademicStatus(academicStatus)
-			.targetCompletedSemester(targetCompletedSemester)
 			.note(note)
 			.build();
 

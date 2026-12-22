@@ -128,7 +128,6 @@ public class UserSeeder {
 			user,
 			AcademicRecordRequestStatus.ACCEPT,
 			AcademicStatus.ENROLLED,
-			completedSemester,
 			"시드 데이터 - 재학 인증 완료");
 
 		em.persist(application);

@@ -70,7 +70,6 @@ class AcademicRecordAdminServiceTest {
 				user,
 				AcademicRecordRequestStatus.AWAIT,
 				AcademicStatus.ENROLLED,
-				null,
 				"복학 신청합니다");
 
 			Page<UserAcademicRecordApplication> mockPage = new PageImpl<>(
@@ -109,7 +108,6 @@ class AcademicRecordAdminServiceTest {
 				user,
 				AcademicRecordRequestStatus.AWAIT,
 				AcademicStatus.ENROLLED,
-				null,
 				"복학 신청합니다");
 
 			when(applicationReader.findByIdWithDetails(applicationId))
@@ -157,7 +155,6 @@ class AcademicRecordAdminServiceTest {
 				applicant,
 				AcademicRecordRequestStatus.AWAIT,
 				AcademicStatus.ENROLLED,
-				null,
 				"복학 신청합니다");
 
 			when(applicationReader.findById(applicationId))
@@ -206,7 +203,6 @@ class AcademicRecordAdminServiceTest {
 				applicant,
 				AcademicRecordRequestStatus.ACCEPT,
 				AcademicStatus.ENROLLED,
-				null,
 				"복학 신청합니다");
 
 			when(applicationReader.findById(applicationId))
@@ -240,7 +236,6 @@ class AcademicRecordAdminServiceTest {
 				applicant,
 				AcademicRecordRequestStatus.AWAIT,
 				AcademicStatus.ENROLLED,
-				null,
 				"복학 신청합니다");
 
 			when(applicationReader.findById(applicationId))
@@ -290,7 +285,6 @@ class AcademicRecordAdminServiceTest {
 				applicant,
 				AcademicRecordRequestStatus.REJECT,
 				AcademicStatus.ENROLLED,
-				null,
 				"복학 신청합니다");
 
 			when(applicationReader.findById(applicationId))
