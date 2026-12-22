@@ -6,6 +6,9 @@ import java.util.List;
 import net.causw.app.main.domain.community.post.entity.Post;
 import net.causw.app.main.shared.entity.BaseEntity;
 
+import com.querydsl.core.annotations.PropertyType;
+import com.querydsl.core.annotations.QueryType;
+
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -34,6 +37,8 @@ public class Vote extends BaseEntity {
 	@Builder.Default
 	private List<VoteOption> voteOptions = new ArrayList<>();
 
+	// QPost ↔ QVote 정적 초기화 순환을 막기 위해 Q 클래스 생성에서만 제외한다. (JPA 매핑은 유지)
+	@QueryType(PropertyType.NONE)
 	@OneToOne(mappedBy = "vote", fetch = FetchType.EAGER)
 	private Post post;
 
