@@ -20,9 +20,12 @@ public interface ScheduleDtoMapper {
 
 	ScheduleDtoMapper INSTANCE = Mappers.getMapper(ScheduleDtoMapper.class);
 
+	@Mapping(target = "id", ignore = true)
 	@Mapping(target = "creator", source = "user")
 	ScheduleDto toScheduleDto(ScheduleRequest request, User user);
 
+	@Mapping(target = "id", ignore = true)
+	@Mapping(target = "creator", ignore = true)
 	ScheduleDto toScheduleDto(ScheduleRequest request);
 
 	ScheduleResponse toScheduleResponse(ScheduleDto dto);
