@@ -73,7 +73,7 @@ public class ScheduleWriter {
 	}
 
 	/**
-	 * Schedule을 update (PUT) 합니다.
+	 * Schedule을 update (PUT) 합니다. 작성자는 변경하지 않습니다.
 	 * @param schedule 수정할 Schedule
 	 * @param dto 업데이트될 정보
 	 */
@@ -85,7 +85,6 @@ public class ScheduleWriter {
 			dto.type(),
 			dto.start(),
 			dto.end(),
-			dto.creator(),
 			dto.targetPostId());
 		return scheduleRepository.save(schedule);
 	}

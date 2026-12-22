@@ -105,13 +105,11 @@ public class ScheduleServiceTest {
 		void updateScheduleSuccess() {
 			// given
 			String scheduleId = "schedule-id";
-			User updatedUser = ObjectFixtures.getCertifiedUserWithId("updated-user");
 			ScheduleDto updateDto = ScheduleDto.builder()
 				.title("수정된 일정")
 				.type(ScheduleType.DEPARTMENT)
 				.start(LocalDateTime.of(2026, 6, 15, 0, 0))
 				.end(LocalDateTime.of(2026, 6, 21, 23, 59))
-				.creator(updatedUser)
 				.build();
 			Schedule updatedSchedule = ScheduleMapper.from(updateDto);
 
@@ -125,7 +123,7 @@ public class ScheduleServiceTest {
 			assertThat(result).isNotNull();
 			assertThat(result)
 				.usingRecursiveComparison()
-				.comparingOnlyFields("title", "start", "end", "type", "creator")
+				.comparingOnlyFields("title", "start", "end", "type")
 				.isEqualTo(updateDto);
 
 			verify(scheduleReader).findById(scheduleId);
