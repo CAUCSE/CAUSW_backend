@@ -134,6 +134,8 @@ public class OAuthAttributesResolver {
 			String userNameAttributeName = clientRegistration.getProviderDetails()
 				.getUserInfoEndpoint().getUserNameAttributeName();
 			return OAuthAttributes.of(registrationId, userNameAttributeName, oAuth2User.getAttributes());
+		} catch (BaseRunTimeV2Exception e) {
+			throw e;
 		} catch (RuntimeException e) {
 			log.warn("OAuth2 attributes extraction failed. provider={}, exceptionType={}, message={}",
 				registrationId, e.getClass().getSimpleName(), e.getMessage());

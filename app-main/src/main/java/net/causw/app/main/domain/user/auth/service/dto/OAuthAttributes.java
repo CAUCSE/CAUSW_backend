@@ -1,5 +1,7 @@
 package net.causw.app.main.domain.user.auth.service.dto;
 
+import java.math.BigInteger;
+import java.util.HashMap;
 import java.util.Map;
 
 import net.causw.app.main.domain.user.account.enums.user.SocialType;
@@ -28,73 +30,91 @@ public record OAuthAttributes(
 	}
 
 	private static OAuthAttributes ofGoogle(String userNameAttributeName, Map<String, Object> attributes) {
+		String email = getString(attributes, "email");
+
 		return OAuthAttributes.builder()
-			.name((String)attributes.get("name"))
-			.email((String)attributes.get("email"))
+			.name(resolveName(attributes, email))
+			.email(email)
 			.attributes(attributes)
 			.nameAttributeKey(userNameAttributeName)
 			.socialType(SocialType.GOOGLE)
-			.socialId(String.valueOf(attributes.get(userNameAttributeName)))
-			.isEmailVerified((boolean)attributes.getOrDefault("email_verified", false))
+			.socialId(requireSocialId(getString(attributes, userNameAttributeName)))
+			.isEmailVerified(Boolean.TRUE.equals(attributes.get("email_verified")))
 			.build();
 	}
 
 	private static OAuthAttributes ofKakao(String userNameAttributeName, Map<String, Object> attributes) {
-		Map<String, Object> kakaoAccount = (Map<String, Object>)attributes.get("kakao_account");
+		String socialId = requireSocialId(getKakaoId(attributes, userNameAttributeName));
+		Map<String, Object> kakaoAccount = getKakaoAccount(attributes);
+		String email = getString(kakaoAccount, "email");
 
 		return OAuthAttributes.builder()
-			.name((String)kakaoAccount.get("name"))
-			.email((String)kakaoAccount.get("email"))
+			.name(resolveName(kakaoAccount, email))
+			.email(email)
 			.attributes(attributes)
 			.nameAttributeKey(userNameAttributeName)
 			.socialType(SocialType.KAKAO)
-			.socialId(String.valueOf(attributes.get(userNameAttributeName)))
-			.isEmailVerified((boolean)kakaoAccount.getOrDefault("is_email_verified", false))
+			.socialId(socialId)
+			.isEmailVerified(Boolean.TRUE.equals(kakaoAccount.get("is_email_verified")))
 			.build();
 	}
 
 	private static OAuthAttributes ofApple(String userNameAttributeName, Map<String, Object> attributes) {
-		String socialId = resolveAppleSocialId(userNameAttributeName, attributes);
-		String email = getString(attributes, "email");
-		boolean isVerified = Boolean.parseBoolean(String.valueOf(attributes.getOrDefault("email_verified", "false")));
-		String name = getString(attributes, "name");
-		if (!hasText(name) && hasText(email)) {
-			name = email;
+		String socialId = getString(attributes, userNameAttributeName);
+		if (socialId == null) {
+			socialId = getString(attributes, "sub");
 		}
+		String email = getString(attributes, "email");
 
 		return OAuthAttributes.builder()
-			.name(name)
+			.name(resolveName(attributes, email))
 			.email(email)
 			.attributes(attributes)
 			.nameAttributeKey(userNameAttributeName)
 			.socialType(SocialType.APPLE)
-			.socialId(socialId)
-			.isEmailVerified(isVerified)
+			.socialId(requireSocialId(socialId))
+			.isEmailVerified(isAppleEmailVerified(attributes.get("email_verified")))
 			.build();
 	}
 
-	private static String resolveAppleSocialId(String userNameAttributeName, Map<String, Object> attributes) {
-		String socialId = getString(attributes, userNameAttributeName);
-		if (!hasText(socialId)) {
-			socialId = getString(attributes, "sub");
-		}
-		if (!hasText(socialId)) {
+	// Apple은 인증 여부를 boolean 또는 문자열로 전달한다.
+	private static boolean isAppleEmailVerified(Object value) {
+		return Boolean.TRUE.equals(value) || value instanceof String text && Boolean.parseBoolean(text);
+	}
+
+	private static String requireSocialId(String socialId) {
+		if (socialId == null) {
 			throw AuthErrorCode.INVALID_SOCIAL_IDENTIFIER.toBaseException();
 		}
-
 		return socialId;
 	}
 
-	private static String getString(Map<String, Object> attributes, String key) {
+	// Kakao 회원번호는 정수로 내려온다.
+	private static String getKakaoId(Map<String, Object> attributes, String key) {
 		Object value = attributes.get(key);
-		if (value == null) {
-			return null;
+		if (value instanceof Long || value instanceof Integer || value instanceof BigInteger) {
+			return value.toString();
 		}
-		String text = String.valueOf(value);
-		return hasText(text) ? text : null;
+		return getString(attributes, key);
 	}
 
-	private static boolean hasText(String value) {
-		return value != null && !value.isBlank();
+	private static Map<String, Object> getKakaoAccount(Map<String, Object> attributes) {
+		if (!(attributes.get("kakao_account") instanceof Map<?, ?> account)) {
+			throw AuthErrorCode.SOCIAL_EMAIL_REQUIRED.toBaseException();
+		}
+
+		Map<String, Object> result = new HashMap<>();
+		account.forEach((key, value) -> result.put(String.valueOf(key), value));
+		return result;
+	}
+
+	// 가입 완료 전까지 쓰는 임시 이름이라, 이름이 없으면 이메일로 대신한다.
+	private static String resolveName(Map<String, Object> attributes, String email) {
+		String name = getString(attributes, "name");
+		return name != null ? name : email;
+	}
+
+	private static String getString(Map<String, Object> attributes, String key) {
+		return attributes.get(key) instanceof String text && !text.isBlank() ? text : null;
 	}
 }
