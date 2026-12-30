@@ -386,4 +386,71 @@ class CustomOAuth2UserServiceTest {
 			verify(socialAccountWriter, never()).save(any(SocialAccount.class));
 		}
 	}
+
+	@Test
+	@DisplayName("Kakao 계정 정보가 없으면 이메일 확인 불가 오류를 전달한다")
+	void loadUser_KakaoMissingAccount_ThrowsSocialEmailRequired() {
+		// given
+		OAuth2User kakaoUser = new DefaultOAuth2User(
+			Collections.singleton(() -> "ROLE_USER"), Map.of("id", 1234567890L), "id");
+
+		try (MockedConstruction<DefaultOAuth2UserService> mocked = mockConstruction(DefaultOAuth2UserService.class,
+			(mock, context) -> when(mock.loadUser(any())).thenReturn(kakaoUser))) {
+			// when
+			InternalAuthenticationServiceException exception = assertThrows(
+				InternalAuthenticationServiceException.class,
+				() -> customOAuth2UserService.loadUser(kakaoUserRequest()));
+
+			// then
+			BaseRunTimeV2Exception cause = assertInstanceOf(BaseRunTimeV2Exception.class, exception.getCause());
+			assertEquals(AuthErrorCode.SOCIAL_EMAIL_REQUIRED, cause.getErrorCode());
+			verifyNoInteractions(userReader, userWriter, socialAccountWriter);
+		}
+	}
+
+	@Test
+	@DisplayName("Kakao 이메일 인증 여부가 문자열이면 같은 이메일의 기존 계정에 연결하지 않는다")
+	void loadUser_KakaoTextVerified_DoesNotLinkExistingUser() {
+		// given
+		OAuth2User kakaoUser = new DefaultOAuth2User(
+			Collections.singleton(() -> "ROLE_USER"),
+			Map.of(
+				"id", 1234567890L,
+				"kakao_account", Map.of(
+					"name", "Test User",
+					"email", "test@test.com",
+					"is_email_verified", "true")),
+			"id");
+
+		try (MockedConstruction<DefaultOAuth2UserService> mocked = mockConstruction(DefaultOAuth2UserService.class,
+			(mock, context) -> when(mock.loadUser(any())).thenReturn(kakaoUser))) {
+			when(userReader.findBySocialTypeAndSocialId(any(), any())).thenReturn(Optional.empty());
+			when(userReader.findByEmail("test@test.com")).thenReturn(Optional.of(testUser));
+
+			// when
+			InternalAuthenticationServiceException exception = assertThrows(
+				InternalAuthenticationServiceException.class,
+				() -> customOAuth2UserService.loadUser(kakaoUserRequest()));
+
+			// then
+			BaseRunTimeV2Exception cause = assertInstanceOf(BaseRunTimeV2Exception.class, exception.getCause());
+			assertEquals(AuthErrorCode.UNVERIFIED_SOCIAL_EMAIL, cause.getErrorCode());
+			verify(socialAccountWriter, never()).save(any(SocialAccount.class));
+		}
+	}
+
+	private OAuth2UserRequest kakaoUserRequest() {
+		ClientRegistration clientRegistration = ClientRegistration.withRegistrationId("kakao")
+			.authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+			.clientId("kakao-client")
+			.authorizationUri("https://auth.uri")
+			.tokenUri("https://token.uri")
+			.userInfoUri("https://userinfo.uri")
+			.redirectUri("{baseUrl}/login/oauth2/code/{registrationId}")
+			.userNameAttributeName("id")
+			.build();
+		OAuth2AccessToken accessToken = new OAuth2AccessToken(
+			OAuth2AccessToken.TokenType.BEARER, "kakao-access-token", Instant.now(), Instant.MAX);
+		return new OAuth2UserRequest(clientRegistration, accessToken);
+	}
 }

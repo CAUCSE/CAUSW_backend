@@ -3,6 +3,7 @@ package net.causw.app.main.domain.user.account.service.implementation;
 import java.util.Optional;
 
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import net.causw.app.main.domain.user.account.entity.user.SocialAccount;
 import net.causw.app.main.domain.user.account.entity.user.User;
@@ -42,6 +43,7 @@ public class SocialAccountLinker {
 	 * @throws net.causw.app.main.shared.exception.BaseRunTimeV2Exception
 	 * [INVALID_REGISTRATION_STATUS] ACTIVE 상태가 아닌 유저가 요청한 경우,
 	 * [ALREADY_LINKED_SOCIAL_PROVIDER] 현재 유저에 동일 provider가 이미 연동된 경우,
+	 * [SOCIAL_EMAIL_REQUIRED] 새로 연동할 소셜 계정의 이메일이 없는 경우,
 	 * [SOCIAL_ACCOUNT_LINKED_TO_OTHER_USER] 해당 소셜 계정이 다른 활성 유저에 연결된 경우
 	 */
 	public void linkSocialAccount(String userId, OAuthAttributes attributes) {
@@ -59,6 +61,9 @@ public class SocialAccountLinker {
 
 		if (existingSocialAccount.isEmpty()) {
 			// 1. SocialAccount 없음 → 신규 생성 + 현재 유저에 연결
+			if (!StringUtils.hasText(attributes.email())) {
+				throw AuthErrorCode.SOCIAL_EMAIL_REQUIRED.toBaseException();
+			}
 			socialAccountWriter.save(
 				SocialAccount.of(attributes.socialType(), attributes.socialId(), attributes.email(), currentUser));
 			return;
